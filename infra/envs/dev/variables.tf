@@ -7,7 +7,7 @@ variable "aws_region" {
 variable "public_key_path" {
   description = "Path to SSH public key"
   type        = string
-  default     = "~/.ssh/github-action-deploy.pub"
+  default     = "~/.ssh/aws_key.pub"
   sensitive   = true
 }
 
