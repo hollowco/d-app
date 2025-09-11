@@ -12,6 +12,7 @@ resource "aws_instance" "web" {
               set -e
               apt-get update -y
 
+              apt-get install -y awscli
               apt-get install -y docker.io
               systemctl enable docker
               systemctl start docker
