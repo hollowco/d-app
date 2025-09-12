@@ -43,7 +43,7 @@ jobs:
       - name: Get ECR password
         id: ecr-pass
         run: |
-          echo "ECR_PASSWORD=$(aws ecr get-login-password --region ${{ secrets.AWS_REGION }})" >> $GITHUB_ENV
+          echo "password=$(aws ecr get-login-password --region ${{ secrets.AWS_REGION }})" >> $GITHUB_OUTPUT
 
       - name: Deploy on EC2
         uses: appleboy/ssh-action@v1.1.0
