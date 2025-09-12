@@ -53,7 +53,7 @@ jobs:
           key: ${{ secrets.EC2_SSH_KEY }}
           envs: IMAGE_URI
           script: |
-            echo "$ECR_PASSWORD" | docker login -u AWS --password-stdin $ECR_REGISTRY
+            docker login -u AWS --password-stdin $ECR_REGISTRY <<< $ECR_PASSWORD
             
             docker pull $IMAGE_URI
             docker stop nest-app || true
