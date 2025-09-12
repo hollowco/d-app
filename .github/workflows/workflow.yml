@@ -42,8 +42,7 @@ jobs:
 
       - name: Get ECR password
         id: ecr-pass
-        run: |
-          echo "password=$(aws ecr get-login-password --region ${{ secrets.AWS_REGION }})" >> $GITHUB_OUTPUT
+        run: echo "password=$(aws ecr get-login-password --region ${{ secrets.AWS_REGION }})" >> $GITHUB_OUTPUT
 
       - name: Deploy on EC2
         uses: appleboy/ssh-action@v1.1.0
@@ -56,7 +55,7 @@ jobs:
           key: ${{ secrets.EC2_SSH_KEY }}
           envs: IMAGE_URI
           script: |
-            docker login -u AWS --password-stdin $ECR_REGISTRY <<< $ECR_PASSWORD
+            docker login -u AWS --password-stdin ${{ steps.login-ecr.outputs.registry }} <<< "${{ steps.ecr-pass.outputs.password }}"
             
             docker pull $IMAGE_URI
             docker stop nest-app || true
