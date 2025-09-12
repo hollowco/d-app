@@ -5,7 +5,6 @@ on:
 
 env:
   ECR_REPOSITORY: docker-images
-  IMAGE_TAG: latest
 
 jobs:
   deploy:
@@ -32,6 +31,7 @@ jobs:
         id: build-image
         env:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          IMAGE_TAG: ${{ github.sha }}
         run: |
           IMAGE_URI=$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
           echo "IMAGE_URI=$IMAGE_URI" >> $GITHUB_ENV
@@ -46,9 +46,6 @@ jobs:
 
       - name: Deploy on EC2
         uses: appleboy/ssh-action@v1.1.0
-        env:
-          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
-          ECR_PASSWORD: ${{ steps.ecr-pass.outputs.password }}
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ubuntu

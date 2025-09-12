@@ -11,16 +11,13 @@ resource "aws_ecr_lifecycle_policy" "nestjs_app_policy" {
     rules = [
       {
         rulePriority = 1
-        description  = "Keep only the most recent latest image"
+        description  = "Keep last 2 tagged images"
         selection = {
-          tagStatus     = "tagged"
-          tagPrefixList = ["latest"]
-          countType     = "imageCountMoreThan"
-          countNumber   = 1
+          tagStatus   = "any"
+          countType   = "imageCountMoreThan"
+          countNumber = 2
         }
-        action = {
-          type = "expire"
-        }
+        action = { type = "expire" }
       },
     ]
   })
