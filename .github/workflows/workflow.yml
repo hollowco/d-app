@@ -5,6 +5,7 @@ on:
 
 env:
   ECR_REPOSITORY: docker-images
+  IMAGE_TAG: latest
 
 jobs:
   deploy:
@@ -27,40 +28,38 @@ jobs:
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v2
 
-      - name: Build, tag and push image to Amazon ECR
+      - name: Build and Push Docker Image
         id: build-image
         env:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
-          IMAGE_TAG: latest
         run: |
-          # Build a docker container and
-          # push it to ECR
-          docker build -t $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG .
-          docker push $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
-          echo "image=$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" >> $GITHUB_OUTPUT
+          IMAGE_URI=$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
+          echo "IMAGE_URI=$IMAGE_URI" >> $GITHUB_ENV
+          echo "image=$IMAGE_URI" >> $GITHUB_OUTPUT
 
-      - name: Get ECR password
-        id: ecr-pass
-        run: echo "password=$(aws ecr get-login-password --region ${{ secrets.AWS_REGION }})" >> $GITHUB_OUTPUT
-
-      - name: Set IMAGE_URI
-        id: image-uri
-        run: echo "IMAGE_URI=${{ steps.login-ecr.outputs.registry }}/docker-images:latest" >> $GITHUB_ENV
+          docker build --cache-from=$IMAGE_URI -t $IMAGE_URI .
+          docker push $IMAGE_URI
 
       - name: Deploy on EC2
         uses: appleboy/ssh-action@v1.1.0
-        env:
-          AWS_REGION: ${{ secrets.AWS_REGION }}
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ubuntu
           key: ${{ secrets.EC2_SSH_KEY }}
           envs: IMAGE_URI
           script: |
-            docker login -u AWS --password-stdin ${{ steps.login-ecr.outputs.registry }} <<< "${{ steps.ecr-pass.outputs.password }}"
-            docker pull "$IMAGE_URI"
+            aws ecr get-login-password --region ${{ secrets.AWS_REGION }} \
+              | docker login --username AWS --password-stdin ${{ steps.login-ecr.outputs.registry }}
+            
+            docker pull $IMAGE_URI
             docker stop nest-app || true
             docker rm nest-app || true
-            docker run -d --name nest-app -p 80:3000 --restart unless-stopped -e NODE_ENV=production "$IMAGE_URI"
 
-
+            docker run -d \
+              --name nest-app \
+              -p 80:3000 \
+              --restart unless-stopped \
+              -e NODE_ENV=production \
+              $IMAGE_URI
+            
+            
