@@ -47,6 +47,9 @@ jobs:
 
       - name: Deploy on EC2
         uses: appleboy/ssh-action@v1.1.0
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          ECR_PASSWORD: ${{ steps.ecr-pass.outputs.password }}
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ubuntu
